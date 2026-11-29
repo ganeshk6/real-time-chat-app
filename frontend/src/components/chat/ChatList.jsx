@@ -1,92 +1,38 @@
+import { useEffect, useMemo } from "react";
+import { useDispatch, useSelector } from "react-redux";
 
 import ChatListItem from "./ChatListItem";
 
-const conversations = [
-    {
-        id: 1,
-        name: "Rahul Sharma",
-        message: "Hey! How is your project going?",
-        time: "2:45 PM",
-        avatar: "RS",
-        color: "from-blue-500 to-indigo-600",
-        online: true,
-        unread: 2,
-        isGroup: false,
-        lastMessageMine: false,
-    },
-    {
-        id: 2,
-        name: "Development Team",
-        message: "You: API integration is completed.",
-        time: "1:30 PM",
-        avatar: "DT",
-        color: "from-violet-500 to-purple-600",
-        online: false,
-        unread: 5,
-        isGroup: true,
-        lastMessageMine: true,
-    },
-    {
-        id: 3,
-        name: "Priya Singh",
-        message: "Thank you so much! 😊",
-        time: "12:15 PM",
-        avatar: "PS",
-        color: "from-pink-500 to-rose-600",
-        online: true,
-        unread: 0,
-        isGroup: false,
-        lastMessageMine: false,
-    },
-    {
-        id: 4,
-        name: "Amit Kumar",
-        message: "Let's connect tomorrow.",
-        time: "Yesterday",
-        avatar: "AK",
-        color: "from-emerald-500 to-teal-600",
-        online: false,
-        unread: 0,
-        isGroup: false,
-        lastMessageMine: false,
-    },
-    {
-        id: 5,
-        name: "Project Discussion",
-        message: "Ankit: Shared the new design.",
-        time: "Yesterday",
-        avatar: "PD",
-        color: "from-orange-500 to-amber-600",
-        online: false,
-        unread: 3,
-        isGroup: true,
-        lastMessageMine: false,
-    },
-    {
-        id: 6,
-        name: "Neha Verma",
-        message: "Are you available right now?",
-        time: "Monday",
-        avatar: "NV",
-        color: "from-cyan-500 to-blue-600",
-        online: false,
-        unread: 0,
-        isGroup: false,
-        lastMessageMine: false,
-    },
-    {
-        id: 7,
-        name: "Vikas Singh",
-        message: "See you soon!",
-        time: "Sunday",
-        avatar: "VS",
-        color: "from-fuchsia-500 to-purple-600",
-        online: false,
-        unread: 0,
-        isGroup: false,
-        lastMessageMine: true,
-    },
+import { fetchConversations } from "../../features/conversations/conversationThunks";
+
+const avatarColors = [
+    "from-blue-500 to-indigo-600",
+    "from-violet-500 to-purple-600",
+    "from-pink-500 to-rose-600",
+    "from-emerald-500 to-teal-600",
 ];
+
+const getInitials = (name = "") => {
+    return name
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((word) => word[0].toUpperCase())
+        .join("");
+};
+
+const formatTime = (date) => {
+    if (!date) return "";
+
+    const messageDate = new Date(date);
+
+    if (Number.isNaN(messageDate.getTime())) return "";
+
+    return messageDate.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+};
 
 const ChatList = ({
     search = "",
@@ -94,7 +40,59 @@ const ChatList = ({
     selectedChat,
     onSelectChat,
 }) => {
-    const filteredChats = conversations.filter((chat) => {
+    const dispatch = useDispatch();
+    const { conversations, isLoading, error } = useSelector(
+        (state) => state.conversations
+    );
+    const currentUser = useSelector((state) => state.auth.user);
+
+    useEffect(() => {
+        if (currentUser?.id) {
+            dispatch(fetchConversations());
+        }
+    }, [dispatch, currentUser?.id]);
+
+    const formattedChats = useMemo(() => {
+        if (!currentUser?.id) return [];
+
+        return conversations.map((conversation, index) => {
+            const currentMember = conversation.members?.find(
+                (member) => String(member.userId) === String(currentUser.id)
+            );
+
+            const otherMember = conversation.members?.find(
+                (member) => String(member.userId) !== String(currentUser.id)
+            );
+
+            const isGroup = conversation.type === "group";
+
+            const displayName = isGroup
+                ? conversation.name
+                : otherMember?.user?.name || "Unknown User";
+
+            return {
+                ...conversation,
+
+                userId: isGroup ? null : otherMember?.userId,
+                name: displayName,
+                avatar: getInitials(displayName),
+                avatarUrl: isGroup
+                    ? conversation.avatar
+                    : otherMember?.user?.avatar,
+                color: avatarColors[index % avatarColors.length],
+                online: false,
+                message: "No messages yet",
+                time: formatTime(conversation.lastMessageAt),
+                unread: 0,
+                isGroup,
+                lastMessageMine: false,
+                isPinned: currentMember?.isPinned || false,
+                isMuted: currentMember?.isMuted || false,
+            };
+        });
+    }, [conversations, currentUser?.id]);
+
+    const filteredChats = formattedChats.filter((chat) => {
         const matchesSearch =
             chat.name.toLowerCase().includes(search.toLowerCase()) ||
             chat.message.toLowerCase().includes(search.toLowerCase());
@@ -106,6 +104,29 @@ const ChatList = ({
 
         return matchesSearch && matchesTab;
     });
+
+    if (isLoading && conversations.length === 0) {
+        return (
+            <div className="flex h-full items-center justify-center text-sm text-slate-400">
+                Loading conversations...
+            </div>
+        );
+    }
+
+    if (error) {
+        return (
+            <div className="flex h-full flex-col items-center justify-center gap-3 px-5 text-center">
+                <p className="text-sm text-red-400">{error}</p>
+
+                <button
+                    onClick={() => dispatch(fetchConversations())}
+                    className="rounded-lg bg-blue-600 px-4 py-2 text-xs font-medium text-white hover:bg-blue-500"
+                >
+                    Try Again
+                </button>
+            </div>
+        );
+    }
 
     return (
         <div className="flex h-full flex-col">

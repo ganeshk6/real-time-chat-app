@@ -1,97 +1,114 @@
-import { useEffect, useRef } from "react";
+
+import { useEffect, useMemo, useRef } from "react";
+import { useSelector } from "react-redux";
+
 import MessageBubble from "./MessageBubble";
 import DateSeparator from "./DateSeparator";
 
-export const initialMessages = [
-  { id: 1, type: "date", label: "Yesterday" },
-  {
-    id: 2,
-    sender: "other",
-    text: "Hey! How are you doing?",
-    time: "8:30 PM",
-    status: "read",
-  },
-  {
-    id: 3,
-    sender: "me",
-    text: "I'm doing great! What about you?",
-    time: "8:32 PM",
-    status: "read",
-  },
-  {
-    id: 4,
-    sender: "other",
-    text: "I'm good too. How is your new project going?",
-    time: "8:35 PM",
-    status: "read",
-  },
-  {
-    id: 5,
-    sender: "me",
-    text: "It's going really well. I'm currently working on the chat interface.",
-    time: "8:37 PM",
-    status: "read",
-  },
-  { id: 6, type: "date", label: "Today" },
-  {
-    id: 7,
-    sender: "other",
-    text: "That's great! Are you using React?",
-    time: "10:15 AM",
-    status: "read",
-  },
-  {
-    id: 8,
-    sender: "me",
-    text: "Yes, React with Tailwind CSS and Redux Toolkit.",
-    time: "10:17 AM",
-    status: "read",
-  },
-  {
-    id: 9,
-    sender: "other",
-    text: "Nice! The UI is looking good. Keep going! 🚀",
-    time: "10:19 AM",
-    status: "read",
-  },
-  {
-    id: 10,
-    sender: "me",
-    text: "Thank you! I'll share the completed version soon.",
-    time: "10:20 AM",
-    status: "delivered",
-  },
-];
+const getDateLabel = (date) => {
+    const today = new Date();
+    const yesterday = new Date();
 
-const MessageContainer = ({ chat, messages = [] }) => {
-  const messagesEndRef = useRef(null);
+    yesterday.setDate(today.getDate() - 1);
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "end",
+    const isSameDay = (first, second) =>
+        first.toDateString() === second.toDateString();
+
+    if (isSameDay(date, today)) return "Today";
+    if (isSameDay(date, yesterday)) return "Yesterday";
+
+    return date.toLocaleDateString([], {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
     });
-  }, [chat?.id, messages.length]);
+};
 
-  return (
-    <div className="h-full overflow-y-auto px-3 py-5 sm:px-6">
-      <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
-        {messages.map((message) =>
-          message.type === "date" ? (
-            <DateSeparator key={message.id} label={message.label} />
-          ) : (
-            <MessageBubble
-              key={message.id}
-              message={message}
-              isOwn={message.sender === "me"}
-            />
-          )
-        )}
+const MessageContainer = ({
+    chat,
+    messages = [],
+    onEditMessage,
+    onDeleteMessage,
+    isEditing,
+    isDeleting,
+}) => {
+    const messagesEndRef = useRef(null);
 
-        <div ref={messagesEndRef} />
-      </div>
-    </div>
-  );
+    const currentUser = useSelector(
+        (state) => state.auth.user
+    );
+
+    const formattedMessages = useMemo(() => {
+        const result = [];
+        let previousDate = null;
+
+        const sortedMessages = [...messages].sort(
+            (a, b) =>
+                new Date(a.createdAt) - new Date(b.createdAt)
+        );
+
+        sortedMessages.forEach((message) => {
+            const messageDate = new Date(message.createdAt);
+
+            if (Number.isNaN(messageDate.getTime())) return;
+
+            const dateKey = messageDate.toDateString();
+
+            if (dateKey !== previousDate) {
+                result.push({
+                    id: `date-${dateKey}`,
+                    type: "date",
+                    label: getDateLabel(messageDate),
+                });
+
+                previousDate = dateKey;
+            }
+
+            result.push({
+                ...message,
+                sender:
+                    String(message.senderId) === String(currentUser?.id)
+                        ? "me"
+                        : "other",
+            });
+        });
+
+        return result;
+    }, [messages, currentUser?.id]);
+
+    useEffect(() => {
+        messagesEndRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "end",
+        });
+    }, [chat?.id, messages.length]);
+
+    return (
+        <div className="h-full overflow-y-auto px-3 py-5 sm:px-6">
+            <div className="mx-auto flex w-full max-w-4xl flex-col gap-3">
+                {formattedMessages.map((message) =>
+                    message.type === "date" ? (
+                        <DateSeparator
+                            key={message.id}
+                            label={message.label}
+                        />
+                    ) : (
+                        <MessageBubble
+                            key={message.id}
+                            message={message}
+                            isOwn={message.sender === "me"}
+                            onEditMessage={onEditMessage}
+                            onDeleteMessage={onDeleteMessage}
+                            isEditing={isEditing}
+                            isDeleting={isDeleting}
+                        />
+                    )
+                )}
+
+                <div ref={messagesEndRef} />
+            </div>
+        </div>
+    );
 };
 
 export default MessageContainer;

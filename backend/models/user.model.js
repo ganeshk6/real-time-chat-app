@@ -25,6 +25,16 @@ const User = sequelize.define("User", {
         allowNull: false,
         unique: true,
     },
+    avatar:{
+        type: DataTypes.STRING,
+        allowNull: true,
+        defaultValue: null,
+    },
+    about: {
+        type: DataTypes.STRING(150),
+        allowNull: true,
+        defaultValue: "Hey there! I am using Orvexa.",
+    },
     password: {
         type: DataTypes.STRING,
         allowNull: false,

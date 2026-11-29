@@ -5,6 +5,7 @@ import ChatPage from "./pages/ChatPage";
 import { getMe } from "./features/auth/authThunks";
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import useSocket from "./hooks/useSocket";
 
 function App() {
     const dispatch = useDispatch();
@@ -16,6 +17,8 @@ function App() {
     useEffect(() => {
         dispatch(getMe());
     }, [dispatch]);
+
+    useSocket();
 
     if (!authChecked) {
         return (

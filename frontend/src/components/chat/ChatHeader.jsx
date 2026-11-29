@@ -5,28 +5,54 @@ import {
     Video,
     MoreVertical,
     Users,
-    ChevronDown,
 } from "lucide-react";
+import { useSelector } from "react-redux";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
 const ChatHeader = ({ chat }) => {
+    const onlineUsers = useSelector(
+        (state) => state.presence.onlineUsers
+    );
+
     if (!chat) return null;
+
+    const isOnline =
+        !chat.isGroup &&
+        onlineUsers.includes(String(chat.userId));
+
+    const avatarUrl = chat.avatarUrl
+        ? `${API_URL}${chat.avatarUrl}`
+        : null;
 
     return (
         <header className="flex h-[76px] w-full items-center justify-between gap-2">
-
             {/* User Profile */}
             <div className="flex min-w-0 items-center gap-3">
-
                 {/* Avatar */}
                 <div className="relative shrink-0">
-                    <div
-                        className={`flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br ${chat.color} text-sm font-bold text-white sm:h-11 sm:w-11`}
-                    >
-                        {chat.avatar}
-                    </div>
+                    {avatarUrl ? (
+                        <img
+                            src={avatarUrl}
+                            alt={chat.name}
+                            className="h-10 w-10 rounded-full object-cover sm:h-11 sm:w-11"
+                        />
+                    ) : (
+                        <div
+                            className={`flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br ${chat.color} text-sm font-bold text-white sm:h-11 sm:w-11`}
+                        >
+                            {chat.avatar}
+                        </div>
+                    )}
 
-                    {chat.online && !chat.isGroup && (
-                        <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#101A2B] bg-emerald-400" />
+                    {!chat.isGroup && (
+                        <span
+                            className={`absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-[#101A2B] ${
+                                isOnline
+                                    ? "bg-emerald-400"
+                                    : "bg-gray-500"
+                            }`}
+                        />
                     )}
                 </div>
 
@@ -48,7 +74,7 @@ const ChatHeader = ({ chat }) => {
                     <p className="mt-1 truncate text-[11px] text-slate-400 sm:text-xs">
                         {chat.isGroup
                             ? "Group conversation"
-                            : chat.online
+                            : isOnline
                                 ? "Online now"
                                 : "Offline"}
                     </p>
@@ -57,8 +83,6 @@ const ChatHeader = ({ chat }) => {
 
             {/* Header Actions */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-
-                {/* Search */}
                 <button
                     type="button"
                     title="Search messages"
@@ -67,7 +91,6 @@ const ChatHeader = ({ chat }) => {
                     <Search size={18} />
                 </button>
 
-                {/* Voice Call */}
                 <button
                     type="button"
                     title="Voice call"
@@ -76,7 +99,6 @@ const ChatHeader = ({ chat }) => {
                     <Phone size={17} />
                 </button>
 
-                {/* Video Call */}
                 <button
                     type="button"
                     title="Video call"
@@ -85,7 +107,6 @@ const ChatHeader = ({ chat }) => {
                     <Video size={19} />
                 </button>
 
-                {/* More Options */}
                 <button
                     type="button"
                     title="More options"

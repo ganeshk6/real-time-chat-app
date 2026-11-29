@@ -71,7 +71,7 @@ const authSlice = createSlice({
             })
             .addCase(getMe.rejected, (state, action) => {
                 state.isLoading = false;
-                state.error = action.payload;
+                state.error = null;
                 state.isAuthenticated = false;
                 state.authChecked = true;
                 state.user = null;

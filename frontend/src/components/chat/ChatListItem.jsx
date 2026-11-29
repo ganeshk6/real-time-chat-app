@@ -1,13 +1,20 @@
 
 import {
-    Check,
     CheckCheck,
     Users,
     Pin,
     VolumeX,
 } from "lucide-react";
 
+import OnlineIndicator from "./OnlineIndicator";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
+
 const ChatListItem = ({ chat, isSelected, onClick }) => {
+    const avatarUrl = chat.avatarUrl
+        ? `${API_URL}${chat.avatarUrl}`
+        : null;
+
     return (
         <button
             type="button"
@@ -20,14 +27,24 @@ const ChatListItem = ({ chat, isSelected, onClick }) => {
         >
             {/* Avatar */}
             <div className="relative shrink-0">
-                <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br ${chat.color} text-sm font-bold text-white shadow-lg sm:h-[50px] sm:w-[50px]`}
-                >
-                    {chat.avatar}
-                </div>
+                {avatarUrl ? (
+                    <img
+                        src={avatarUrl}
+                        alt={chat.name}
+                        className="h-12 w-12 rounded-full object-cover shadow-lg sm:h-[50px] sm:w-[50px]"
+                    />
+                ) : (
+                    <div
+                        className={`flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br ${chat.color} text-sm font-bold text-white shadow-lg sm:h-[50px] sm:w-[50px]`}
+                    >
+                        {chat.avatar}
+                    </div>
+                )}
 
-                {chat.online && !chat.isGroup && (
-                    <span className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-[2.5px] border-[#0E1626] bg-emerald-400" />
+                {!chat.isGroup && chat.userId && (
+                    <div className="absolute bottom-0 right-0">
+                        <OnlineIndicator userId={chat.userId} />
+                    </div>
                 )}
 
                 {chat.isGroup && (
@@ -81,17 +98,11 @@ const ChatListItem = ({ chat, isSelected, onClick }) => {
 
                     <div className="flex shrink-0 items-center gap-1.5">
                         {chat.isPinned && (
-                            <Pin
-                                size={12}
-                                className="text-slate-500"
-                            />
+                            <Pin size={12} className="text-slate-500" />
                         )}
 
                         {chat.isMuted && (
-                            <VolumeX
-                                size={13}
-                                className="text-slate-500"
-                            />
+                            <VolumeX size={13} className="text-slate-500" />
                         )}
 
                         {chat.unread > 0 && (

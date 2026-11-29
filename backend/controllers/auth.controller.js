@@ -2,7 +2,6 @@ import User from "../models/user.model.js";
 import { successResponse, errorResponse } from "../utils/response.js";
 import { generateToken, setTokenCookie, clearTokenCookie} from "../utils/auth.utils.js";
 import bcrypt from "bcrypt";
-import jwt from "jsonwebtoken";
 
 export const registerUser = async (req, res) => {
     try{
