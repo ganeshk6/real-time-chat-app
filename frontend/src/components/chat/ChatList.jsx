@@ -53,43 +53,58 @@ const ChatList = ({
     }, [dispatch, currentUser?.id]);
 
     const formattedChats = useMemo(() => {
-        if (!currentUser?.id) return [];
+        if (!currentUser?.id || !Array.isArray(conversations)) {
+            return [];
+        }
 
-        return conversations.map((conversation, index) => {
-            const currentMember = conversation.members?.find(
-                (member) => String(member.userId) === String(currentUser.id)
-            );
+        return conversations
+            .filter(
+                (conversation) =>
+                    conversation &&
+                    typeof conversation === "object" &&
+                    conversation.id
+            )
+            .map((conversation, index) => {
+                const members = Array.isArray(conversation.members)
+                    ? conversation.members
+                    : [];
 
-            const otherMember = conversation.members?.find(
-                (member) => String(member.userId) !== String(currentUser.id)
-            );
+                const currentMember = members.find(
+                    (member) =>
+                        String(member.userId) === String(currentUser.id)
+                );
 
-            const isGroup = conversation.type === "group";
+                const otherMember = members.find(
+                    (member) =>
+                        String(member.userId) !== String(currentUser.id)
+                );
 
-            const displayName = isGroup
-                ? conversation.name
-                : otherMember?.user?.name || "Unknown User";
+                const isGroup = conversation.type === "group";
 
-            return {
-                ...conversation,
+                const displayName = isGroup
+                    ? conversation.name || "Unnamed Group"
+                    : otherMember?.user?.name || "Unknown User";
 
-                userId: isGroup ? null : otherMember?.userId,
-                name: displayName,
-                avatar: getInitials(displayName),
-                avatarUrl: isGroup
-                    ? conversation.avatar
-                    : otherMember?.user?.avatar,
-                color: avatarColors[index % avatarColors.length],
-                online: false,
-                message: "No messages yet",
-                time: formatTime(conversation.lastMessageAt),
-                unread: 0,
-                isGroup,
-                lastMessageMine: false,
-                isPinned: currentMember?.isPinned || false,
-                isMuted: currentMember?.isMuted || false,
-            };
-        });
+                return {
+                    ...conversation,
+
+                    userId: isGroup ? null : otherMember?.userId,
+                    name: displayName,
+                    avatar: getInitials(displayName),
+                    avatarUrl: isGroup
+                        ? conversation.avatar
+                        : otherMember?.user?.avatar,
+                    color: avatarColors[index % avatarColors.length],
+                    online: false,
+                    message: "No messages yet",
+                    time: formatTime(conversation.lastMessageAt),
+                    unread: 0,
+                    isGroup,
+                    lastMessageMine: false,
+                    isPinned: currentMember?.isPinned || false,
+                    isMuted: currentMember?.isMuted || false,
+                };
+            });
     }, [conversations, currentUser?.id]);
 
     const filteredChats = formattedChats.filter((chat) => {

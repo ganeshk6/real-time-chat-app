@@ -91,6 +91,47 @@ export const initializeSocket = (server) => {
             }
         });
 
+        const handleTyping = async (data, eventName) => {
+            try {
+                const conversationId = Number(data?.conversationId);
+
+                if (!Number.isInteger(conversationId) || conversationId <= 0) {
+                    return;
+                }
+
+                // Verify conversation membership
+                const membership = await ConversationMember.findOne({
+                    where: {
+                        conversationId,
+                        userId: socket.user.id,
+                        leftAt: null,
+                    },
+                });
+
+                if (!membership) return;
+
+                const room = `conversation:${conversationId}`;
+
+                // Only notify other members in this conversation
+                socket.to(room).emit(eventName, {
+                    conversationId,
+                    userId: socket.user.id,
+                    userName: socket.user.name,
+                });
+
+            } catch (error) {
+                console.error("Typing event error:", error);
+            }
+        };
+
+        socket.on("typing:start", (data) => {
+            handleTyping(data, "typing:start");
+        });
+
+        socket.on("typing:stop", (data) => {
+            handleTyping(data, "typing:stop");
+        });
+
         // Leave conversation room
         socket.on("conversation:leave", async (conversationId) => {
             try {

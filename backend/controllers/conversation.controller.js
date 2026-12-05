@@ -579,7 +579,6 @@ export const addGroupMembers = async (req, res) => {
     }
 };
 
-
 export const removeGroupMember = async (req, res) => {
     const transaction = await sequelize.transaction();
 
@@ -712,7 +711,6 @@ export const removeGroupMember = async (req, res) => {
     }
 };
 
-
 export const updateGroupInfo = async (req, res) => {
     try {
         const currentUserId = req.user.id;
@@ -839,7 +837,6 @@ export const updateGroupInfo = async (req, res) => {
         return errorResponse(res, error.message, 500);
     }
 };
-
 
 export const updateGroupMemberRole = async (req, res) => {
     try {

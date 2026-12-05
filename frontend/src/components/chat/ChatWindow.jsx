@@ -7,6 +7,7 @@ import ChatHeader from "./ChatHeader";
 import MessageContainer from "./MessageContainer";
 import MessageInput from "./MessageInput";
 import EmptyChat from "../common/EmptyChat";
+import TypingIndicator from "./TypingIndicator";
 
 import { socket } from "../../socket/socket";
 
@@ -25,8 +26,9 @@ import {
     deleteMessage,
 } from "../../features/messages/messageSlice";
 
-const ChatWindow = ({ chat, onBack }) => {
+const ChatWindow = ({ chat, onBack, onOpenDetails }) => {
     const dispatch = useDispatch();
+    const currentUser = useSelector((state) => state.auth.user);
 
     const conversationId = chat?.id;
 
@@ -216,7 +218,7 @@ const ChatWindow = ({ chat, onBack }) => {
                 </button>
 
                 <div className="min-w-0 flex-1">
-                    <ChatHeader chat={chat} />
+                    <ChatHeader chat={chat} onOpenDetails={onOpenDetails} />
                 </div>
             </div>
 
@@ -267,9 +269,13 @@ const ChatWindow = ({ chat, onBack }) => {
                     {editError || deleteError}
                 </p>
             )}
-
+            
+            {/* <TypingIndicator
+                conversationId={conversationId}
+                currentUserId={currentUser?.id}
+            /> */}
             <div className="shrink-0 border-t border-white/[0.06] bg-[#101A2B]">
-                <MessageInput onSend={handleSendMessage} isSending={isSending} />
+                <MessageInput onSend={handleSendMessage} isSending={isSending} conversationId={conversationId} />
             </div>
         </div>
     );

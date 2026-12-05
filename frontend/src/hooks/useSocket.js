@@ -2,12 +2,8 @@
 import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 
-import {
-    connectSocket,
-    disconnectSocket,
-} from "../socket/socketManager";
-
 import { socket } from "../socket/socket";
+import {connectSocket,disconnectSocket} from "../socket/socketManager";
 
 import {
     userOnline,
@@ -16,11 +12,16 @@ import {
     clearPresence,
 } from "../features/presence/presenceSlice";
 
+import {updateMessageStatus} from "../features/messages/messageSlice";
+
 import {
-    updateMessageStatus,
-} from "../features/messages/messageSlice";
+    typingStarted,
+    typingStopped,
+    clearAllTyping,
+} from "../features/typing/typingSlice";
 
 const useSocket = () => {
+
     const dispatch = useDispatch();
 
     const { isAuthenticated, authChecked } = useSelector(
@@ -33,6 +34,7 @@ const useSocket = () => {
         if (!isAuthenticated) {
             disconnectSocket();
             dispatch(clearPresence());
+            dispatch(clearAllTyping());
             return;
         }
 
@@ -68,6 +70,14 @@ const useSocket = () => {
             );
         };
 
+        const handleTypingStart = (data) => {
+            dispatch(typingStarted(data));
+        };
+
+        const handleTypingStop = (data) => {
+            dispatch(typingStopped(data));
+        };
+
         // Register listeners before connecting
         socket.on("presence:initial", handleInitialPresence);
         socket.on("user:online", handleUserOnline);
@@ -75,6 +85,9 @@ const useSocket = () => {
 
         socket.on("message:delivered", handleMessageDelivered);
         socket.on("message:read", handleMessageRead);
+
+        socket.on("typing:start", handleTypingStart);
+        socket.on("typing:stop", handleTypingStop);
 
         connectSocket();
 
@@ -85,6 +98,9 @@ const useSocket = () => {
 
             socket.off("message:delivered", handleMessageDelivered);
             socket.off("message:read", handleMessageRead);
+
+            socket.off("typing:start", handleTypingStart);
+            socket.off("typing:stop", handleTypingStop);
         };
     }, [isAuthenticated, authChecked, dispatch]);
 };

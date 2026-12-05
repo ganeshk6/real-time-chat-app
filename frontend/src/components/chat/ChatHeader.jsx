@@ -1,4 +1,3 @@
-
 import {
     Search,
     Phone,
@@ -10,9 +9,16 @@ import { useSelector } from "react-redux";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3001";
 
-const ChatHeader = ({ chat }) => {
+const ChatHeader = ({ chat, onOpenDetails }) => {
     const onlineUsers = useSelector(
         (state) => state.presence.onlineUsers
+    );
+
+    const typingUsers = useSelector(
+        (state) =>
+            state.typing.typingUsersByConversation[
+                String(chat?.id)
+            ] || []
     );
 
     if (!chat) return null;
@@ -21,14 +27,39 @@ const ChatHeader = ({ chat }) => {
         !chat.isGroup &&
         onlineUsers.includes(String(chat.userId));
 
+    const activeTypingUsers = typingUsers;
+
+    const isTyping = activeTypingUsers.length > 0;
+
+    const getTypingText = () => {
+        if (!chat.isGroup) return "Typing...";
+
+        const names = activeTypingUsers.map(
+            (user) => user.userName
+        );
+
+        if (names.length === 1) return `${names[0]} is typing...`;
+
+        if (names.length === 2) {
+            return `${names[0]} and ${names[1]} are typing...`;
+        }
+
+        return `${names[0]} and ${names.length - 1} others are typing...`;
+    };
+
     const avatarUrl = chat.avatarUrl
         ? `${API_URL}${chat.avatarUrl}`
         : null;
 
     return (
         <header className="flex h-[76px] w-full items-center justify-between gap-2">
-            {/* User Profile */}
-            <div className="flex min-w-0 items-center gap-3">
+
+            {/* User Profile - Click to open details */}
+            <button
+                type="button"
+                onClick={onOpenDetails}
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-1 text-left transition cursor-pointer"
+            >
                 {/* Avatar */}
                 <div className="relative shrink-0">
                     {avatarUrl ? (
@@ -71,15 +102,23 @@ const ChatHeader = ({ chat }) => {
                         )}
                     </div>
 
-                    <p className="mt-1 truncate text-[11px] text-slate-400 sm:text-xs">
-                        {chat.isGroup
-                            ? "Group conversation"
-                            : isOnline
-                                ? "Online now"
-                                : "Offline"}
+                    <p
+                        className={`mt-1 truncate text-[11px] sm:text-xs ${
+                            isTyping
+                                ? "font-medium text-emerald-400"
+                                : "text-slate-400"
+                        }`}
+                    >
+                        {isTyping
+                            ? getTypingText()
+                            : chat.isGroup
+                                ? "Group conversation"
+                                : isOnline
+                                    ? "Online now"
+                                    : "Offline"}
                     </p>
                 </div>
-            </div>
+            </button>
 
             {/* Header Actions */}
             <div className="flex shrink-0 items-center gap-1 sm:gap-2">

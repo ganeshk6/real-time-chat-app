@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
     Paperclip,
     Smile,
@@ -7,20 +7,66 @@ import {
     Image,
     X,
 } from "lucide-react";
-
-const MessageInput = ({ onSend, isSending = false }) => {
+import { socket } from "../../socket/socket";
+const MessageInput = ({ onSend, isSending = false, conversationId }) => {
     const [message, setMessage] = useState("");
     const [showAttachments, setShowAttachments] = useState(false);
+
+    const typingTimeoutRef = useRef(null);
+    const isTypingRef = useRef(false);
+
+    const handleTyping = (value) => {
+        if (!conversationId || !socket.connected) return;
+
+        if (value.trim()) {
+            if (!isTypingRef.current) {
+                socket.emit("typing:start", { conversationId });
+                isTypingRef.current = true;
+            }
+
+            clearTimeout(typingTimeoutRef.current);
+
+            typingTimeoutRef.current = setTimeout(() => {
+                socket.emit("typing:stop", { conversationId });
+                isTypingRef.current = false;
+            }, 1500);
+        } else {
+            clearTimeout(typingTimeoutRef.current);
+
+            if (isTypingRef.current) {
+                socket.emit("typing:stop", { conversationId });
+                isTypingRef.current = false;
+            }
+        }
+    };
+
+    useEffect(() => {
+        return () => {
+            clearTimeout(typingTimeoutRef.current);
+
+            if (isTypingRef.current && socket.connected) {
+                socket.emit("typing:stop", { conversationId });
+            }
+        };
+    }, [conversationId]);
 
     const handleSend = async () => {
         const trimmedMessage = message.trim();
 
         if (!trimmedMessage || isSending) return;
 
+        // Stop typing indicator immediately
+        clearTimeout(typingTimeoutRef.current);
+
+        if (isTypingRef.current && socket.connected) {
+            socket.emit("typing:stop", { conversationId });
+        }
+
+        isTypingRef.current = false;
+
         try {
             await onSend?.(trimmedMessage);
             setMessage("");
-            setShowAttachments(false);
         } catch (error) {
             console.error("Message sending failed:", error);
         }
@@ -75,7 +121,10 @@ const MessageInput = ({ onSend, isSending = false }) => {
                 <textarea
                     rows={1}
                     value={message}
-                    onChange={(e) => setMessage(e.target.value)}
+                    onChange={(e) => {
+                        setMessage(e.target.value);
+                        handleTyping(e.target.value);
+                    }}
                     onKeyDown={handleKeyDown}
                     onInput={(e) => {
                         e.currentTarget.style.height = "auto";
